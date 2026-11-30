@@ -6,6 +6,12 @@ O site usa GET /api/v1/produtos/site?busca=caderno. O par?metro search e o alias
 GET /api/v1/produtos/site/busca?q=caderno permanecem compat?veis. A resposta mant?m
 items, total, page, limit, totalPages, rankingVersion, searchId e nextCursor.
 
+Quando a busca inteligente nao retorna resultados, a ordem de fallback e codigo
+parcial, descricao, codigo exato do fornecedor e nome. A etapa da descricao usa
+correspondencia literal em produtos publicados e habilitados da empresa. O indice
+FULLTEXT de descricao ordena os resultados por relevancia; a verificacao literal
+preserva termos curtos e trechos que o FULLTEXT nao reconhece.
+
 C?digos completos t?m preced?ncia exata; trechos literais de c?digo retornam lista,
 sem inventar prefixos ou aproximar c?digos alfanum?ricos inexistentes. O termo pep,
 ignorando caixa/espa?os externos, lista todo o cat?logo p?blico paginado.

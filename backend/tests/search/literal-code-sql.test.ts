@@ -65,3 +65,19 @@ it('treats the complete product-name phrase literally and scopes it to public te
   }
   expect(calls[1][1]).toEqual([7, '%Garrafa 100!%!_!! Metal%', 'Garrafa 100%_! Metal', 'Garrafa 100!%!_!! Metal%', 10, 20]);
 });
+
+it('searches description literally with tenant scope, publication scope, count and pagination', async () => {
+  vi.mocked(query).mockResolvedValueOnce([{ total: '12' }]).mockResolvedValueOnce([]);
+  const result = await ProdutoModel.searchByDescriptionForSite(7, ' Cadernos 100%_! ', 2, 10);
+  expect(result.total).toBe(12);
+  const calls = vi.mocked(query).mock.calls;
+  for (const [sql, values] of calls) {
+    expect(sql).toContain('id_empresa = ?');
+    expect(sql).toContain("site = 'S'");
+    expect(sql).toContain("habilitado = 'S'");
+    expect(sql).toContain("descricao LIKE ? ESCAPE '!'");
+    expect(values?.slice(0, 2)).toEqual([7, '%Cadernos 100!%!_!!%']);
+  }
+  expect(calls[1][0]).toContain('MATCH(descricao) AGAINST (? IN NATURAL LANGUAGE MODE)');
+  expect(calls[1][1]).toEqual([7, '%Cadernos 100!%!_!!%', 'Cadernos 100%_!', 10, 10]);
+});

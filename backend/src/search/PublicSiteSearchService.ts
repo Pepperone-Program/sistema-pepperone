@@ -69,6 +69,18 @@ export class PublicSiteSearchService {
         rankingVersion: `${SEARCH_RANKING_VERSION}-literal-code-v1`, nextCursor: null,
       };
     }
+    const descriptions = await ProdutoModel.searchByDescriptionForSite(
+      options.empresaId, term, options.page, options.limit,
+    );
+    if (descriptions.total > 0) {
+      const images = await ProdutoModel.findImagesByProductIds(descriptions.items.map((item) => Number(item.id_produto)));
+      return {
+        items: descriptions.items.map((item) => ({ ...item, imagens: images.get(Number(item.id_produto)) || [] })),
+        total: descriptions.total, page: options.page, limit: options.limit,
+        rankingVersion: `${SEARCH_RANKING_VERSION}-description-fallback-v1`, nextCursor: null,
+        searchId: intelligent.searchId,
+      };
+    }
     const supplierCodes = await ProdutoModel.searchBySupplierCodeForSite(
       options.empresaId, term, options.page, options.limit,
     );

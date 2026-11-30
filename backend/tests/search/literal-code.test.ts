@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../src/services/ProdutoService', () => ({ ProdutoService: { findExactProductCodeForSite: vi.fn(), listProdutosSite: vi.fn() } }));
 vi.mock('../../src/models/Produto', () => ({ ProdutoModel: {
-  searchByCodigoLikeForSite: vi.fn(), searchBySupplierCodeForSite: vi.fn(), searchForSite: vi.fn(), findImagesByProductIds: vi.fn(),
+  searchByCodigoLikeForSite: vi.fn(), searchByDescriptionForSite: vi.fn(), searchBySupplierCodeForSite: vi.fn(), searchForSite: vi.fn(), findImagesByProductIds: vi.fn(),
 } }));
 vi.mock('../../src/search/ProductSearchService', () => ({ ProductSearchService: { search: vi.fn() } }));
 vi.mock('../../src/search/DictionaryService', () => ({ DictionaryService: { version: vi.fn().mockResolvedValue(1) } }));
@@ -24,6 +24,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(ProdutoService.findExactProductCodeForSite).mockResolvedValue(null);
   vi.mocked(ProdutoModel.searchByCodigoLikeForSite).mockResolvedValue({ items: [], total: 0 });
+  vi.mocked(ProdutoModel.searchByDescriptionForSite).mockResolvedValue({ items: [], total: 0 });
   vi.mocked(ProdutoModel.searchBySupplierCodeForSite).mockResolvedValue({ items: [], total: 0 });
   vi.mocked(ProdutoModel.searchForSite).mockResolvedValue({ items: [], total: 0 });
   vi.mocked(ProdutoModel.findImagesByProductIds).mockResolvedValue(new Map());
@@ -158,6 +159,18 @@ describe('literal code search precedence', () => {
       items: [item], total: 1, page: 1, limit: 10,
       rankingVersion: expect.stringContaining('supplier-code-exact-v1'), nextCursor: null,
     });
+  });
+
+  it('searches the description after partial code and before supplier code', async () => {
+    const item = { id_produto: 42, produto: 'Bloco A5', descricao: 'Contem cadernos' } as any;
+    vi.mocked(ProdutoModel.searchByDescriptionForSite).mockResolvedValue({ items: [item], total: 1 });
+    vi.mocked(ProdutoModel.findImagesByProductIds).mockResolvedValue(new Map([[42, [{ id_imagem: 2 } as any]]]));
+    const result = await PublicSiteSearchService.search(options('cadernos'));
+    expect(ProdutoModel.searchByCodigoLikeForSite).toHaveBeenCalledWith(1, 'cadernos', 1, 10);
+    expect(ProdutoModel.searchByDescriptionForSite).toHaveBeenCalledWith(1, 'cadernos', 1, 10);
+    expect(ProdutoModel.searchBySupplierCodeForSite).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ items: [{ ...item, imagens: [{ id_imagem: 2 }] }], total: 1,
+      rankingVersion: expect.stringContaining('description-fallback-v1') });
   });
 
   it('rejects cursor pagination before switching from intelligent search to SQL fallbacks', async () => {

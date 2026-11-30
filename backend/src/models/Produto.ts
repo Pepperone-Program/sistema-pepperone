@@ -468,6 +468,28 @@ export class ProdutoModel {
     return { items: items as Produto[], total };
   }
 
+  static async searchByDescriptionForSite(
+    empresaId: number,
+    term: string,
+    page: number = 1,
+    limit: number = 100
+  ): Promise<{ items: Produto[]; total: number }> {
+    const literal = term.trim().replace(/[!%_]/g, '!$&');
+    const pattern = `%${literal}%`;
+    // Literal substring coverage includes short terms and FULLTEXT stopwords.
+    const fromWhere = `FROM produtos WHERE id_empresa = ? AND site = 'S' AND habilitado = 'S'
+      AND descricao LIKE ? ESCAPE '!'`;
+    const values = [empresaId, pattern];
+    const count = await query(`SELECT COUNT(*) AS total ${fromWhere}`, values) as Array<{ total: number }>;
+    const total = Number(count[0].total);
+    if (total === 0) return { items: [], total };
+    const items = await query(`SELECT ${SITE_PRODUTO_COLUMNS} ${fromWhere}
+      ORDER BY MATCH(descricao) AGAINST (? IN NATURAL LANGUAGE MODE) DESC,
+        data_modificacao DESC, id_produto DESC LIMIT ? OFFSET ?`,
+      [...values, term.trim(), limit, (page - 1) * limit]);
+    return { items: items as Produto[], total };
+  }
+
   static async searchByCodigoForSite(
     empresaId: number,
     codigo: string
