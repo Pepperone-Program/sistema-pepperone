@@ -484,9 +484,8 @@ export class ProdutoModel {
     const total = Number(count[0].total);
     if (total === 0) return { items: [], total };
     const items = await query(`SELECT ${SITE_PRODUTO_COLUMNS} ${fromWhere}
-      ORDER BY MATCH(descricao) AGAINST (? IN NATURAL LANGUAGE MODE) DESC,
-        data_modificacao DESC, id_produto DESC LIMIT ? OFFSET ?`,
-      [...values, term.trim(), limit, (page - 1) * limit]);
+      ORDER BY data_modificacao DESC, id_produto DESC LIMIT ? OFFSET ?`,
+      [...values, limit, (page - 1) * limit]);
     return { items: items as Produto[], total };
   }
 

@@ -233,7 +233,7 @@ function ProductLinksPanel({ produtoId, onChanged }: { produtoId: number; onChan
     loadLinks().catch((err) => setError(err instanceof Error ? err.message : "Falha ao carregar vinculos"));
     linkTargets.forEach((target) => {
       fetchAllRows(target.endpoint)
-        .then((items) => setOptions((current) => ({ ...current, [target.key]: items })))
+        .then((items) => setOptions((current) => ({ ...current, [target.key]: items.filter((item) => item.habilitado === "S") })))
         .catch(() => undefined);
     });
   }, [loadLinks]);
@@ -370,6 +370,9 @@ function ProductModal({
       const value = normalizeFormValue(field.type, formData.get(field.name));
       if (value !== undefined) payload[field.name] = value;
     });
+    if (productId && !String(formData.get("imagem") ?? "").trim()) {
+      payload.imagem = null;
+    }
     flagFields.forEach(([name]) => {
       payload[name] = String(formData.get(name) || "N");
     });

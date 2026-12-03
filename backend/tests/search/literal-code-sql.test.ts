@@ -78,6 +78,7 @@ it('searches description literally with tenant scope, publication scope, count a
     expect(sql).toContain("descricao LIKE ? ESCAPE '!'");
     expect(values?.slice(0, 2)).toEqual([7, '%Cadernos 100!%!_!!%']);
   }
-  expect(calls[1][0]).toContain('MATCH(descricao) AGAINST (? IN NATURAL LANGUAGE MODE)');
-  expect(calls[1][1]).toEqual([7, '%Cadernos 100!%!_!!%', 'Cadernos 100%_!', 10, 10]);
+  expect(calls[1][0]).not.toContain('MATCH(');
+  expect(calls[1][0]).toContain('ORDER BY data_modificacao DESC, id_produto DESC');
+  expect(calls[1][1]).toEqual([7, '%Cadernos 100!%!_!!%', 10, 10]);
 });

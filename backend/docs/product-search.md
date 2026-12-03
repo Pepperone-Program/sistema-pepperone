@@ -9,8 +9,9 @@ items, total, page, limit, totalPages, rankingVersion, searchId e nextCursor.
 Quando a busca inteligente nao retorna resultados, a ordem de fallback e codigo
 parcial, descricao, codigo exato do fornecedor e nome. A etapa da descricao usa
 correspondencia literal em produtos publicados e habilitados da empresa. O indice
-FULLTEXT de descricao ordena os resultados por relevancia; a verificacao literal
-preserva termos curtos e trechos que o FULLTEXT nao reconhece.
+FULLTEXT de descricao fica disponivel para buscas textuais futuras; a verificacao
+literal preserva termos curtos e trechos que o FULLTEXT nao reconhece e funciona
+mesmo antes da aplicacao dessa migracao.
 
 C?digos completos t?m preced?ncia exata; trechos literais de c?digo retornam lista,
 sem inventar prefixos ou aproximar c?digos alfanum?ricos inexistentes. O termo pep,
