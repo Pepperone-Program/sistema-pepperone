@@ -1,20 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+const redis = vi.hoisted(() => ({ connect: vi.fn(), on: vi.fn(), isOpen: false }));
+vi.mock('redis', () => ({ createClient: () => redis }));
 import { CacheService } from '../../src/services/CacheService';
-afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
 describe('optional Redis cache', () => {
-  it('aborts an unavailable Redis connection and still returns loader data', async () => {
-    vi.stubEnv('UPSTASH_REDIS_REST_URL', 'https://cache.invalid');
-    vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', 'test');
-    const signals: AbortSignal[] = [];
-    vi.stubGlobal('fetch', vi.fn((_url: string, options: RequestInit) => new Promise((_resolve, reject) => {
-      const signal = options.signal!;
-      signals.push(signal);
-      signal.addEventListener('abort', () => reject(new Error('timeout')), { once: true });
-    })));
+  it('returns loader data when the Redis connection fails', async () => {
+    vi.stubEnv('REDIS_URL', 'redis://localhost:6379');
+    redis.connect.mockRejectedValue(new Error('timeout'));
     const loader = vi.fn().mockResolvedValue({ items: [{ id_produto: 1 }] });
     expect(await CacheService.getOrSet(CacheService.buildKey('produtos', 'test'), loader)).toEqual({ items: [{ id_produto: 1 }] });
     expect(loader).toHaveBeenCalledOnce();
-    expect(signals).toHaveLength(1);
-    expect(signals.every((signal) => signal.aborted)).toBe(true);
+    expect(redis.connect).toHaveBeenCalledOnce();
   });
 });

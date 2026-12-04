@@ -1,17 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const redis = vi.hoisted(() => ({ sendCommand: vi.fn(), connect: vi.fn(), on: vi.fn(), isOpen: true }));
+vi.mock('redis', () => ({ createClient: () => redis }));
 vi.mock('../src/services/ProdutoService', () => ({ ProdutoService: { updateProduto: vi.fn() } }));
 import { ProdutoController } from '../src/controllers/ProdutoController';
 import { ProdutoService } from '../src/services/ProdutoService';
 
 beforeEach(() => {
-  vi.stubEnv('UPSTASH_REDIS_REST_URL', 'https://redis.example');
-  vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', 'test');
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'unavailable' }))));
+  vi.stubEnv('REDIS_URL', 'redis://localhost:6379');
+  redis.connect.mockResolvedValue(redis);
+  redis.sendCommand.mockRejectedValue(new Error('unavailable'));
 });
 afterEach(() => {
   vi.unstubAllEnvs();
-  vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
 
@@ -25,6 +26,6 @@ describe('product update with Redis unavailable', () => {
     expect(ProdutoService.updateProduto).toHaveBeenCalledOnce();
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true, data: persisted }));
-    expect(fetch).toHaveBeenCalled();
+    expect(redis.sendCommand).toHaveBeenCalled();
   });
 });

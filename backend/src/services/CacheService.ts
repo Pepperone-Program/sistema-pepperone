@@ -1,3 +1,5 @@
+import { createClient } from 'redis';
+
 type RedisCommandResponse<T = unknown> = {
   result?: T;
   error?: string;
@@ -13,14 +15,25 @@ const productRelatedNamespaces = new Set([
   'publicos-alvos',
 ]);
 
-const getRedisConfig = (): { url?: string; token?: string } => ({
-  url: process.env.UPSTASH_REDIS_REST_URL?.replace(/\/$/, ''),
-  token: process.env.UPSTASH_REDIS_REST_TOKEN,
-});
+const isEnabled = (): boolean => Boolean(process.env.REDIS_URL);
+let redisClient: ReturnType<typeof createClient> | null = null;
+let redisConnection: Promise<ReturnType<typeof createClient>> | null = null;
 
-const isEnabled = (): boolean => {
-  const { url, token } = getRedisConfig();
-  return Boolean(url && token);
+const getRedisClient = async (): Promise<ReturnType<typeof createClient>> => {
+  if (!redisConnection) {
+    const client = createClient({
+      url: process.env.REDIS_URL,
+      socket: { connectTimeout: 3000, reconnectStrategy: false },
+    });
+    client.on('error', (error) => console.warn('[CacheService] Redis connection failed', error.message));
+    redisClient = client;
+    redisConnection = client.connect().then(() => client).catch((error) => {
+      redisConnection = null;
+      redisClient = null;
+      throw error;
+    });
+  }
+  return redisConnection;
 };
 
 const normalizePart = (value: string): string =>
@@ -131,15 +144,22 @@ export class CacheService {
       }
     }
 
-    const outcomes = await Promise.allSettled(Array.from(expandedNamespaces).map((namespace) =>
-      this.command<number>(['INCR', `${CACHE_PREFIX}:generation:${normalizePart(namespace)}`])));
+    const outcomes = await Promise.allSettled(Array.from(expandedNamespaces).map(async (namespace) => {
+      const command = ['INCR', `${CACHE_PREFIX}:generation:${normalizePart(namespace)}`];
+      try {
+        await this.command<number>(command);
+      } catch {
+        // A transient Redis timeout must not make the manual cache clear fail.
+        await this.command<number>(command);
+      }
+    }));
     const failure = outcomes.find((outcome) => outcome.status === 'rejected');
     if (failure?.status === 'rejected') {
       for (const namespace of expandedNamespaces) {
         bypassUntil.set(normalizePart(namespace), Date.now() + CATALOG_TTL_SECONDS * 1000);
       }
       console.warn('[CacheService] invalidate failed', { namespaces: [...expandedNamespaces], message: String(failure.reason) });
-      throw Object.assign(new Error('Dados salvos, mas a atualizacao do cache falhou. Consulte antes de repetir a operacao.'), {
+      throw Object.assign(new Error('Nao foi possivel atualizar o cache no Redis. Verifique a conexao e tente novamente.'), {
         code: 'CACHE_INVALIDATION_FAILED', statusCode: 503,
       });
     }
@@ -147,30 +167,18 @@ export class CacheService {
   }
 
   private static async command<T>(command: string[]): Promise<RedisCommandResponse<T>> {
-    const { url, token } = getRedisConfig();
-    if (!url || !token) {
+    if (!isEnabled()) {
       return {};
     }
-
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(command),
-      signal: AbortSignal.timeout(500),
-    });
-
-    if (!response.ok) {
-      throw new Error(`Upstash responded with ${response.status}`);
+    const client = await getRedisClient();
+    try {
+      return { result: await client.sendCommand(command) as T };
+    } catch (error) {
+      if (!client.isOpen && redisClient === client) {
+        redisClient = null;
+        redisConnection = null;
+      }
+      throw error;
     }
-
-    const body = (await response.json()) as RedisCommandResponse<T>;
-    if (body.error) {
-      throw new Error(body.error);
-    }
-
-    return body;
   }
 }

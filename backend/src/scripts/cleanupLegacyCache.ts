@@ -1,23 +1,19 @@
 import 'dotenv/config';
+import { createClient } from 'redis';
 
-const url = process.env.UPSTASH_REDIS_REST_URL?.replace(/\/$/, '');
-const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+const url = process.env.REDIS_URL;
 const apply = process.argv.includes('--apply');
-if (!url || !token) throw new Error('Configure UPSTASH_REDIS_REST_URL e UPSTASH_REDIS_REST_TOKEN');
+if (!url) throw new Error('Configure REDIS_URL');
+const client = createClient({ url, socket: { connectTimeout: 3000, reconnectStrategy: false } });
+client.on('error', (error) => console.error('[Redis]', error.message));
 
 async function command<T>(args: string[]): Promise<T> {
-  const response = await fetch(url!, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(args), signal: AbortSignal.timeout(5000),
-  });
-  if (!response.ok) throw new Error(`Upstash respondeu ${response.status}`);
-  const body = await response.json() as { result?: T; error?: string };
-  if (body.error) throw new Error(body.error);
-  return body.result as T;
+  return await client.sendCommand(args) as T;
 }
 
 async function main(): Promise<void> {
+  await client.connect();
+  try {
   let cursor = '0';
   let found = 0;
   let removed = 0;
@@ -33,6 +29,9 @@ async function main(): Promise<void> {
     }
   } while (cursor !== '0');
   console.info({ legacyKeysFound: found, legacyKeysRemoved: removed, dryRun: !apply });
+  } finally {
+    await client.quit();
+  }
 }
 
 main().catch((error) => { console.error(error); process.exitCode = 1; });
