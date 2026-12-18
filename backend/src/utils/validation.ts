@@ -1,4 +1,5 @@
 import Joi from 'joi';
+import { orcamentoAttributionKeys } from '@/types/orcamento';
 
 export const productSchema = Joi.object({
   id_tipo_produto: Joi.number().required(),
@@ -49,6 +50,9 @@ export const orcamentoSchema = Joi.object({
   site: Joi.string().allow(null, ''),
   email: Joi.string().email().required(),
   obs: Joi.string().allow(null, ''),
+  atribuicao: Joi.object(Object.fromEntries(
+    orcamentoAttributionKeys.map((key) => [key, Joi.string().trim().max(2048).empty('')])
+  )),
   contato: Joi.string().max(100).required(),
   nivel: Joi.string().allow(null, ''),
   entrega: Joi.string().allow(null, ''),

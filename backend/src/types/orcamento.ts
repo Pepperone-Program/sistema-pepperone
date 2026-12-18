@@ -1,3 +1,10 @@
+export const orcamentoAttributionKeys = [
+  'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term',
+  'gclid', 'fbclid', 'msclkid',
+] as const;
+
+export type OrcamentoAttribution = Partial<Record<(typeof orcamentoAttributionKeys)[number], string>>;
+
 export interface Orcamento {
   id_empresa: number;
   id_objeto: number;
@@ -18,6 +25,7 @@ export interface Orcamento {
   site: string | null;
   email: string;
   obs: string;
+  atribuicao?: OrcamentoAttribution | string | null;
   contato: string;
   id_condicao: string | null;
   id_vendedor: string | null;
@@ -60,6 +68,7 @@ export interface CreateOrcamentoDTO {
   site?: string;
   email: string;
   obs?: string;
+  atribuicao?: OrcamentoAttribution;
   contato: string;
   id_condicao?: string;
   id_vendedor?: string;

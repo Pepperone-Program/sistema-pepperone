@@ -1,5 +1,6 @@
 import { getConnection, query } from '@database/connection';
 import type { Orcamento, CreateOrcamentoDTO, UpdateOrcamentoDTO } from '@/types/orcamento';
+import { orcamentoAttributionKeys } from '@/types/orcamento';
 import type { Subcategoria } from '@/types/categoria';
 import type { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { ORCAMENTO_COLUMNS } from './selectColumns';
@@ -33,6 +34,21 @@ export class OrcamentoModel {
   }
 
   private static insertValues(empresaId: number, data: CreateOrcamentoDTO): any[] {
+    const obs = data.obs || '';
+    // The previous checkout appended attribution as a final block in obs.
+    const legacy = /(?:^|\r?\n\r?\n)\[Atribuicao\]\r?\n([^\r\n]+)$/.exec(obs);
+    const legacyFields = legacy?.[1]?.split(/; (?=[a-z_]+=)/).map((field) => {
+      const separator = field.indexOf('=');
+      return [field.slice(0, separator), field.slice(separator + 1)] as const;
+    });
+    const hasLegacyAttribution = legacyFields?.every(([key, value]) =>
+      orcamentoAttributionKeys.some((allowedKey) => allowedKey === key) && value.trim()
+    );
+    const attribution = {
+      ...(hasLegacyAttribution ? Object.fromEntries(legacyFields ?? []) : {}),
+      ...data.atribuicao,
+    };
+
     return [
       empresaId,
       data.data_orcamento || new Date(),
@@ -49,7 +65,7 @@ export class OrcamentoModel {
       data.tel2 || null,
       data.site || null,
       data.email,
-      data.obs || null,
+      (hasLegacyAttribution ? obs.slice(0, legacy?.index) : obs) || null,
       data.contato,
       data.id_condicao || null,
       data.id_vendedor || null,
@@ -62,6 +78,7 @@ export class OrcamentoModel {
       data.logotipo || null,
       data.layout || null,
       data.layout_aprovado || 'N',
+      Object.keys(attribution).length ? JSON.stringify(attribution) : null,
     ];
   }
 
@@ -76,10 +93,10 @@ export class OrcamentoModel {
         endereco_compl, bairro, cep, cidade, uf, pais, tel, tel2,
         site, email, obs, contato, id_condicao, id_vendedor, frete,
         frete_valor, diluir_frete, nivel, entrega, id_captacao,
-        logotipo, layout, layout_aprovado
+        logotipo, layout, layout_aprovado, atribuicao
       ) VALUES (
         ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-        ?, ?, ?, ?, ?, ?, ?, ?, ?
+        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
       )
     `, this.insertValues(empresaId, data));
     return result.insertId;

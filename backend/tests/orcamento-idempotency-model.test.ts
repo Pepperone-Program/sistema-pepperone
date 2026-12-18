@@ -20,7 +20,7 @@ const quote = {
 };
 
 const createConnection = (existingId?: number) => {
-  const execute = vi.fn(async (sql: string) => {
+  const execute = vi.fn(async (sql: string, _params?: unknown[]) => {
     if (sql.includes('GET_LOCK')) return [[{ acquired: 1 }]];
     if (sql.includes('SELECT i.id_orcamento')) {
       return [existingId ? [{ id_orcamento: existingId }] : []];
@@ -72,6 +72,29 @@ describe('OrcamentoModel.createIdempotent', () => {
     expect(connection.execute.mock.calls.some(([sql]) =>
       String(sql).includes('INSERT INTO orcamentos (')
     )).toBe(false);
+  });
+
+  it.each([
+    { obs: 'Enviar por e-mail', atribuicao: { utm_source: 'google', gclid: 'AbC123' } },
+    { obs: 'Enviar por e-mail\n\n[Atribuicao]\nutm_source=google; gclid=AbC123' },
+    { obs: 'Enviar por e-mail' },
+  ])('persists marketing attribution separately from the customer note (%j)', async (payload) => {
+    const connection = createConnection();
+    getConnectionMock.mockResolvedValue(connection);
+
+    await OrcamentoModel.createIdempotent(1, { ...quote, ...payload }, 'd'.repeat(64), 86400);
+
+    const [sql, params] = connection.execute.mock.calls.find(([statement]) =>
+      statement.includes('INSERT INTO orcamentos (')
+    )!;
+    const columns = /INSERT INTO orcamentos \(([^)]+)\)/.exec(sql)![1]!.split(',').map((column) => column.trim());
+    expect(params).toHaveLength(columns.length);
+    expect(sql.match(/\?/g)).toHaveLength(columns.length);
+    const inserted = Object.fromEntries(columns.map((column, index) => [column, params?.[index]]));
+    expect(inserted.obs).toBe('Enviar por e-mail');
+    expect(inserted.atribuicao).toBe(payload.atribuicao || payload.obs.includes('[Atribuicao]')
+      ? '{"utm_source":"google","gclid":"AbC123"}'
+      : null);
   });
 
   it('rolls back and releases the connection after a transactional failure', async () => {

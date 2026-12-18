@@ -38,6 +38,16 @@ describe('orcamentoSchema site contract', () => {
     expect(result.value.endereco).toBe('');
   });
 
+  it('preserves attribution and strips unrecognized marketing fields', () => {
+    const result = orcamentoSchema.validate({
+      ...minimalSiteQuote,
+      atribuicao: { utm_source: 'google', gclid: '  AbC123  ', outro: 'ignorar' },
+    }, { stripUnknown: true });
+
+    expect(result.error).toBeUndefined();
+    expect(result.value.atribuicao).toEqual({ utm_source: 'google', gclid: 'AbC123' });
+  });
+
   it.each([
     ['data_orcamento', { data_orcamento: undefined }],
     ['email', { email: '' }],

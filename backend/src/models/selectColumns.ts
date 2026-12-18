@@ -50,7 +50,7 @@ export const SITE_PRODUTO_COLUMNS_P = `
 export const ORCAMENTO_COLUMNS = `
   id_empresa, id_objeto, id_orcamento, id_cliente, data_orcamento, fantasia,
   endereco, endereco_n, endereco_compl, bairro, cep, cidade, uf, pais, tel,
-  tel2, site, email, obs, contato, id_condicao, id_vendedor, frete, frete_valor,
+  tel2, site, email, obs, atribuicao, contato, id_condicao, id_vendedor, frete, frete_valor,
   diluir_frete, nivel, entrega, id_captacao, logotipo, layout, layout_aprovado,
   data_finalizado, cancelamento, agendamento, primeiro_contato, recepcao,
   gerencia, total_geral_pdf, texto_email, ultimo_contato, motivo_desconto
