@@ -51,6 +51,8 @@ function escapeHtml(value: unknown): string {
 
 function formatDate(value: unknown): string {
   if (!value) return '-';
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
+  if (day) return `${day[3]}/${day[2]}/${day[1]}`;
   const date = new Date(String(value));
   if (Number.isNaN(date.getTime())) return escapeHtml(value);
   return new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo' }).format(date);

@@ -33,9 +33,14 @@ export const productSchema = Joi.object({
   quantidade_minima: Joi.string().max(20).allow(null, ''),
 });
 
+const quoteDateSchema = Joi.alternatives().conditional(Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/), {
+  then: Joi.date().iso().raw(),
+  otherwise: Joi.date(),
+});
+
 export const orcamentoSchema = Joi.object({
   id_cliente: Joi.string().allow(null),
-  data_orcamento: Joi.date().required(),
+  data_orcamento: quoteDateSchema.required(),
   fantasia: Joi.string().max(255).allow(null, ''),
   endereco: Joi.string().max(255).allow('').default(''),
   endereco_n: Joi.string().max(20).allow(null, ''),
@@ -70,7 +75,7 @@ export const orcamentoSchema = Joi.object({
 
 export const orcamentoItemSchema = Joi.object({
   id_orcamento: Joi.number().required(),
-  data_orcamento: Joi.date().required(),
+  data_orcamento: quoteDateSchema.required(),
   id_produto: Joi.number().required(),
   codigo: Joi.string().max(50).required(),
   produto: Joi.string().max(255).required(),

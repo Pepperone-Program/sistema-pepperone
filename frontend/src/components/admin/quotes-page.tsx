@@ -10,6 +10,7 @@ import {
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { CacheInvalidateButton } from "./cache-invalidate-button";
+import { formatQuoteDate } from "@/lib/quote-date";
 
 type Quote = Record<string, unknown> & {
   id_orcamento?: number;
@@ -68,17 +69,6 @@ const defaultQuote: Quote = {
 function text(value: unknown) {
   if (value === null || value === undefined || value === "") return "-";
   return String(value);
-}
-
-function formatDate(value: unknown) {
-  if (!value) return "-";
-  const date = new Date(String(value));
-  if (Number.isNaN(date.getTime())) return String(value).slice(0, 10);
-  return new Intl.DateTimeFormat("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(date);
 }
 
 function dateInputValue(value: unknown) {
@@ -317,7 +307,7 @@ function QuoteViewModal({
           <div>
             <p className="text-xs font-bold uppercase tracking-wide text-primary">Orçamento #{quoteId}</p>
             <h2 className="mt-1 text-2xl font-bold text-dark dark:text-white">{text(quote?.fantasia)}</h2>
-            <p className="mt-1 text-sm text-dark-4 dark:text-dark-6">{formatDate(quote?.data_orcamento)}</p>
+            <p className="mt-1 text-sm text-dark-4 dark:text-dark-6">{formatQuoteDate(quote?.data_orcamento)}</p>
           </div>
           <button className="rounded-md border border-stroke px-3 py-2 text-sm font-semibold dark:border-dark-3" onClick={onClose} type="button">
             Fechar
@@ -470,7 +460,7 @@ export function QuotesPage() {
                 data.items.map((quote) => (
                   <tr className="border-b border-stroke text-dark hover:bg-gray-2 dark:border-dark-3 dark:text-white dark:hover:bg-dark-2" key={String(quote.id_orcamento)}>
                     <td className="px-4 py-3 font-bold">#{quote.id_orcamento}</td>
-                    <td className="px-4 py-3">{formatDate(quote.data_orcamento)}</td>
+                    <td className="px-4 py-3">{formatQuoteDate(quote.data_orcamento)}</td>
                     <td className="max-w-[260px] px-4 py-3 font-semibold"><span className="block truncate">{text(quote.fantasia)}</span></td>
                     <td className="max-w-[220px] px-4 py-3"><span className="block truncate">{text(quote.contato)}</span></td>
                     <td className="max-w-[260px] px-4 py-3"><span className="block truncate">{text(quote.email)}</span></td>

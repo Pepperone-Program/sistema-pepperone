@@ -11,6 +11,7 @@ import {
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { StatusBadge } from "./status-badge";
+import { formatQuoteDate } from "@/lib/quote-date";
 
 type Row = Record<string, unknown>;
 
@@ -86,17 +87,6 @@ function text(value: unknown) {
 
 function dateValue(value: unknown) {
   return value ? String(value).slice(0, 10) : "";
-}
-
-function formatDate(value: unknown) {
-  if (!value) return "-";
-  const date = new Date(String(value));
-  if (Number.isNaN(date.getTime())) return dateValue(value) || "-";
-  return new Intl.DateTimeFormat("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(date);
 }
 
 function normalizeValue(type: string | undefined, value: FormDataEntryValue | null) {
@@ -439,7 +429,7 @@ function ClientModal({
                   {budgets.length ? budgets.map((budget) => (
                     <tr className="border-b border-stroke dark:border-dark-3" key={String(budget.id_orcamento)}>
                       <td className="px-4 py-3 font-bold text-dark dark:text-white">#{text(budget.id_orcamento)}</td>
-                      <td className="px-4 py-3">{formatDate(budget.data_orcamento)}</td>
+                      <td className="px-4 py-3">{formatQuoteDate(budget.data_orcamento)}</td>
                       <td className="px-4 py-3">{text(budget.fantasia)}</td>
                       <td className="px-4 py-3">{text(budget.contato)}</td>
                       <td className="px-4 py-3">{text(budget.email)}</td>

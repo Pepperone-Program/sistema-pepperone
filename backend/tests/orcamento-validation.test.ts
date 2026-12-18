@@ -28,6 +28,7 @@ describe('orcamentoSchema site contract', () => {
 
     expect(result.error).toBeUndefined();
     expect(result.value.endereco).toBe('');
+    expect(result.value.data_orcamento).toBe('2026-09-28');
   });
 
   it('defaults a missing optional address to an empty database-safe value', () => {
